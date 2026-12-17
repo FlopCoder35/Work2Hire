@@ -4,6 +4,9 @@ An end-to-end full-stack web application that automatically transforms an upload
 
 Built for the **Work2Hire Technical Screening Assessment (Campus Recruitment | Full Stack Engineering)**.
 
+> **Live Demo:** https://foliocraft-resume-to-portfolio.onrender.com/ *(Hosted on Render free tier — initial cold-start wake-up may take ~30–45 seconds)*
+> **API Health Endpoint:** https://foliocraft-resume-to-portfolio.onrender.com/api/health
+
 ---
 
 ## Key Capabilities
@@ -55,6 +58,7 @@ Built for the **Work2Hire Technical Screening Assessment (Campus Recruitment | F
 ```text
 Work2Hire/
 ├── package.json                      # Root npm workspace scripts (dev, build, typecheck, test, start)
+├── render.yaml                       # Render Blueprint specification for single-click deployment
 ├── .env.example                      # Optional environment variables (no secrets committed)
 ├── docs/
 │   ├── architecture.md               # Pipeline breakdown & interview extension map
@@ -154,6 +158,13 @@ npm start
 npm run typecheck
 npm test
 ```
+
+### 6. Cloud Deployment (Render Blueprint)
+Configured via [`render.yaml`](render.yaml) to build and serve both the React client and Express backend from a single Node web service:
+- **Live URL**: https://foliocraft-resume-to-portfolio.onrender.com/
+- **Build Command**: `npm install --include=dev && npm run build`
+- **Start Command**: `npm start`
+- **Health Check**: `/api/health`
 
 ---
 
