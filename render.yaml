@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: foliocraft-resume-to-portfolio
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MAX_FILE_MB
+        value: "8"
+      - key: AI_PROVIDER
+        value: none
