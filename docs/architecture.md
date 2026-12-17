@@ -29,12 +29,12 @@ PDF Upload (multipart/form-data)
 
 ## Key Design Decisions
 
-1. **Zero-Config Local Execution**: Evaluators can clone, run `npm install && npm run dev`, and test immediately without setting any external API keys.
+1. **Zero-Config Local Execution**: Clone, run `npm install && npm run dev`, and test immediately without setting any external API keys.
 2. **Coordinate-Aware Two-Column Support**: Standard text dumps merge left and right columns together on multi-column resumes. `columnOrder.ts` looks for a vertical whitespace split across the body region while ignoring right-aligned dates on single-column resumes.
 3. **Graceful Omission & Zero Hallucination**: `detectSectionPresence()` checks each extracted section dynamically. Sections absent from the resume (for example, Experience on a student resume) are omitted from both the portfolio navigation bar and page body.
 4. **Defense-in-Depth**: Uploaded files are validated by magic header (`%PDF-`), extracted URLs pass through an explicit `http:` / `https:` / `mailto:` / `tel:` allowlist (`cleanSafeUrl()`), and all static HTML strings are entity-escaped (`escapeHtml()`).
 
-## Interview Quick-Reference Map
+## Module Extension Guide
 
 | Modification Task | File(s) to Update |
 | --- | --- |

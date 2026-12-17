@@ -2,8 +2,6 @@
 
 An end-to-end full-stack web application that automatically transforms an uploaded PDF resume into a responsive, accessible, standalone static portfolio website **with zero manual data entry**.
 
-Built for the **Work2Hire Technical Screening Assessment (Campus Recruitment | Full Stack Engineering)**.
-
 > **Live Demo:** https://foliocraft-resume-to-portfolio.onrender.com/ *(Hosted on Render free tier — initial cold-start wake-up may take ~30–45 seconds)*
 > **API Health Endpoint:** https://foliocraft-resume-to-portfolio.onrender.com/api/health
 
@@ -56,12 +54,12 @@ Built for the **Work2Hire Technical Screening Assessment (Campus Recruitment | F
 ## Project Structure
 
 ```text
-Work2Hire/
+foliocraft/
 ├── package.json                      # Root npm workspace scripts (dev, build, typecheck, test, start)
 ├── render.yaml                       # Render Blueprint specification for single-click deployment
 ├── .env.example                      # Optional environment variables (no secrets committed)
 ├── docs/
-│   ├── architecture.md               # Pipeline breakdown & interview extension map
+│   ├── architecture.md               # Pipeline breakdown & extension guide
 │   └── screenshots/                  # Verified UI & static portfolio screenshots
 ├── server/
 │   ├── src/
