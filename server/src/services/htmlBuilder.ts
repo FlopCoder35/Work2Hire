@@ -72,11 +72,6 @@ function renderHero(portfolio: PortfolioDocument): string {
             ? `<p class="hero-role">${escapeHtml(portfolio.roleHeadline)}</p>`
             : ''
         }
-        ${
-          portfolio.aboutMe
-            ? `<p class="hero-summary">${escapeHtml(portfolio.aboutMe)}</p>`
-            : ''
-        }
         <div class="hero-actions">
           ${
             emailHref

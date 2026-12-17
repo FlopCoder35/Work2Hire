@@ -177,11 +177,16 @@ function extractContactFromLines(
     }
 
     if (!location) {
-      const locMatch = text.match(
-        /\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?,\s*(?:India|USA|US|UK|Canada|Germany|Singapore|Remote|[A-Z]{2}))\b/
-      );
-      if (locMatch && !text.includes('@')) {
-        location = locMatch[1].trim();
+      const segments = text.split(/\s*[|•·]\s*/);
+      for (const seg of segments) {
+        if (seg.includes('@') || /https?:\/\//i.test(seg)) continue;
+        const locMatch = seg.match(
+          /\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?,\s*(?:India|USA|US|UK|Canada|Germany|Singapore|Remote|[A-Z]{2}))\b/
+        );
+        if (locMatch) {
+          location = locMatch[1].trim();
+          break;
+        }
       }
     }
   }
@@ -323,6 +328,7 @@ function parseSkills(lines: ReconstructedLine[]): SkillGroup[] {
   const flatItems: string[] = [];
 
   for (const line of lines) {
+    const isBullet = BULLET_PREFIX_RE.test(line.text.trim());
     const raw = line.text.replace(BULLET_PREFIX_RE, '').trim();
     if (!raw) continue;
 
@@ -344,7 +350,13 @@ function parseSkills(lines: ReconstructedLine[]): SkillGroup[] {
       .split(/[,|•·]+/)
       .map((s) => s.trim())
       .filter((s) => s.length > 0 && s.length <= 45);
-    flatItems.push(...tokens);
+
+    if (groups.length > 0 && !isBullet && flatItems.length === 0 && tokens.length <= 4) {
+      const lastGroup = groups[groups.length - 1];
+      lastGroup.skills = Array.from(new Set([...lastGroup.skills, ...tokens]));
+    } else {
+      flatItems.push(...tokens);
+    }
   }
 
   if (flatItems.length > 0) {
@@ -501,6 +513,19 @@ function parseProjects(lines: ReconstructedLine[]): ProjectEntry[] {
       continue;
     }
 
+    const openBulletContinuation =
+      current !== null &&
+      current.bullets.length > 0 &&
+      !line.isBold &&
+      !DATE_RANGE_RE.test(raw) &&
+      !/[.!?]$/.test(current.bullets[current.bullets.length - 1]);
+
+    if (openBulletContinuation && current) {
+      if (!current.url && lineUrl) current.url = lineUrl;
+      current.bullets[current.bullets.length - 1] += ` ${raw}`;
+      continue;
+    }
+
     const looksLikeHeader =
       line.isBold ||
       /\s+\|\s+|\s+[–—]\s+/.test(raw) ||
@@ -553,6 +578,32 @@ function parseProjects(lines: ReconstructedLine[]): ProjectEntry[] {
 }
 
 function parseEducation(lines: ReconstructedLine[]): EducationEntry[] {
+  // Rejoin wrapped date ranges across narrow columns (e.g. "2021" + "- 2025" or "2021 -" + "2025").
+  const normalizedLines: ReconstructedLine[] = [];
+  for (const line of lines) {
+    const prev = normalizedLines[normalizedLines.length - 1];
+    const text = line.text.trim();
+    const prevText = prev?.text.trim() ?? '';
+    const wrappedAfterDash =
+      Boolean(prev) &&
+      /[-–—]$/.test(prevText) &&
+      /^(?:Present|Current|(?:19|20)\d{2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/i.test(
+        text
+      );
+    const wrappedBeforeDash =
+      Boolean(prev) &&
+      /(?:19|20)\d{2}$/.test(prevText) &&
+      /^[-–—]\s*(?:Present|Current|(?:19|20)\d{2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/i.test(
+        text
+      );
+
+    if (prev && (wrappedAfterDash || wrappedBeforeDash)) {
+      prev.text = `${prevText} ${text}`;
+    } else {
+      normalizedLines.push({ ...line, text });
+    }
+  }
+
   const entries: EducationEntry[] = [];
   let current: EducationEntry | null = null;
 
@@ -561,7 +612,7 @@ function parseEducation(lines: ReconstructedLine[]): EducationEntry[] {
     current = null;
   };
 
-  for (const line of lines) {
+  for (const line of normalizedLines) {
     const raw = line.text.replace(BULLET_PREFIX_RE, '').trim();
     if (!raw) continue;
 
@@ -569,26 +620,26 @@ function parseEducation(lines: ReconstructedLine[]): EducationEntry[] {
       /\b(?:CGPA|GPA|Percentage|Grade|Score)\s*[:\-]?\s*[\d.]+(?:\s*\/\s*[\d.]+|%)?/i
     );
     const hasDate = DATE_RANGE_RE.test(raw) || SINGLE_DATE_RE.test(raw);
-    const isDegreeOrSchool =
-      line.isBold ||
-      /\b(University|Institute|College|School|Academy|B\.?Tech|B\.?E\.?|M\.?Tech|B\.?Sc|M\.?Sc|BCA|MCA|Bachelor|Master|Diploma|XII|X)\b/i.test(
+    const hasSchoolWord = /\b(University|Institute|College|School|Academy)\b/i.test(raw);
+    const hasDegreeWord =
+      /\b(B\.?Tech|B\.?E\.?|M\.?Tech|B\.?Sc|M\.?Sc|BCA|MCA|Bachelor|Master|Diploma|XII|X)\b/i.test(
         raw
       );
 
-    if (isDegreeOrSchool && (!current || current.degree || hasDate)) {
-      if (
-        current &&
-        !current.degree &&
-        !hasDate &&
-        /\b(B\.?Tech|B\.?E\.?|M\.?Tech|B\.?Sc|M\.?Sc|BCA|MCA|Bachelor|Master|Diploma)\b/i.test(
-          raw
-        )
-      ) {
-        current.degree = raw;
-        if (scoreMatch && !current.score) current.score = scoreMatch[0].trim();
-        continue;
-      }
+    if (
+      current &&
+      !current.degree &&
+      hasDegreeWord &&
+      !hasSchoolWord
+    ) {
+      const { main, period } = splitDateFromLine(raw);
+      current.degree = main || raw;
+      if (period && !current.period) current.period = period;
+      if (scoreMatch && !current.score) current.score = scoreMatch[0].trim();
+      continue;
+    }
 
+    if ((line.isBold || hasSchoolWord || hasDegreeWord) && (!current || current.degree || hasDate)) {
       pushCurrent();
       const { main, period } = splitDateFromLine(raw);
       const parts = main
@@ -611,6 +662,8 @@ function parseEducation(lines: ReconstructedLine[]): EducationEntry[] {
         current.score = scoreMatch[0].trim();
         const leftover = raw.replace(scoreMatch[0], '').replace(/^[\s|,-]+/, '').trim();
         if (leftover && !current.degree) current.degree = leftover;
+      } else if (/^(?:(?:19|20)\d{2}|Present)$/i.test(raw) && !current.period) {
+        current.period = raw;
       } else if (!current.degree) {
         const { main, period } = splitDateFromLine(raw);
         current.degree = main || raw;

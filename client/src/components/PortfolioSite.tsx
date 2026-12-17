@@ -113,12 +113,6 @@ export function PortfolioSite({ portfolio, viewport }: PortfolioSiteProps) {
               </p>
             )}
 
-            {portfolio.aboutMe && (
-              <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-                {portfolio.aboutMe}
-              </p>
-            )}
-
             {(emailHref || portfolio.contact.links.length > 0) && (
               <div className="mt-6 flex flex-wrap gap-2.5">
                 {emailHref && (

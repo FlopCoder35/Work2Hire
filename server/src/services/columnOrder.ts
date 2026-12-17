@@ -136,6 +136,33 @@ function detectColumnSplitX(page: PdfPageData): number | null {
   return bestSplit;
 }
 
+function resolveHeaderCutoffY(page: PdfPageData, splitX: number): number {
+  const topCrossing = page.runs.filter(
+    (r) =>
+      r.y < page.height * 0.3 &&
+      r.x < splitX - 4 &&
+      r.x + r.width > splitX + 4
+  );
+
+  if (topCrossing.length > 0) {
+    return Math.max(...topCrossing.map((r) => r.y)) + 4;
+  }
+
+  const maxFont = page.runs.reduce((max, r) => Math.max(max, r.fontSize), 0);
+  const rightRuns = page.runs.filter((r) => r.x >= splitX - 2);
+  if (rightRuns.length === 0) return 0;
+
+  const minRightY = Math.min(...rightRuns.map((r) => r.y));
+  const hasLargeLeftHeaderAbove = page.runs.some(
+    (r) =>
+      r.x + r.width <= splitX + 4 &&
+      r.y < minRightY - 10 &&
+      r.fontSize >= maxFont * 0.85
+  );
+
+  return hasLargeLeftHeaderAbove ? minRightY - 4 : 0;
+}
+
 export function orderDocumentLines(pages: PdfPageData[]): OrderedDocument {
   const allLines: ReconstructedLine[] = [];
   const allUrls = new Set<string>();
@@ -153,9 +180,9 @@ export function orderDocumentLines(pages: PdfPageData[]): OrderedDocument {
     }
 
     detectedTwoColumn = true;
-    // Keep full-width header region above the column split intact.
-    const headerCutoffY = page.height * 0.17;
-    const headerRuns = page.runs.filter((r) => r.y <= headerCutoffY);
+    const headerCutoffY = resolveHeaderCutoffY(page, splitX);
+    const headerRuns =
+      headerCutoffY > 0 ? page.runs.filter((r) => r.y <= headerCutoffY) : [];
     const leftRuns = page.runs.filter(
       (r) => r.y > headerCutoffY && r.x + r.width <= splitX + 4
     );

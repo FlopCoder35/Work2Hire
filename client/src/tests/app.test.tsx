@@ -91,7 +91,23 @@ describe('FolioCraft UI & Safety Tests', () => {
     expect(alert).toHaveTextContent('not a PDF document');
   });
 
-  it('generates a portfolio from a demo resume and omits missing sections', async () => {
+  it('displays alerts when uploading empty or oversized PDF files', async () => {
+    render(<App />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+
+    const emptyPdf = new File([], 'empty.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [emptyPdf] } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('empty (0 bytes)');
+
+    fireEvent.click(screen.getByRole('button', { name: /Dismiss alert/i }));
+
+    const hugePdf = new File(['x'], 'huge.pdf', { type: 'application/pdf' });
+    Object.defineProperty(hugePdf, 'size', { value: 9 * 1024 * 1024 });
+    fireEvent.change(input, { target: { files: [hugePdf] } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('exceeds the 8 MB limit');
+  });
+
+  it('generates a portfolio from a demo resume, switches viewport, and omits missing sections', async () => {
     render(<App />);
 
     const generateBtn = await screen.findByRole('button', { name: /Generate Portfolio/i });
@@ -104,5 +120,8 @@ describe('FolioCraft UI & Safety Tests', () => {
     expect(screen.getByText('CampusRide Share')).toBeInTheDocument();
     expect(screen.queryByText(/Work Experience & Internships/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Certifications & Achievements/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Mobile$/i }));
+    expect(screen.getByText('CampusRide Share')).toBeInTheDocument();
   });
 });
